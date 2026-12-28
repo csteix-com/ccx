@@ -1,6 +1,51 @@
 {
   "entries": [
     {
+      "version": "0.13.9",
+      "date": "2026-12-28",
+      "summary": {
+        "en": "Lower idle memory, smaller caches, updater compatibility",
+        "zhHans": "降低待机内存、精简缓存并兼容更新源迁移"
+      },
+      "sections": [
+        {
+          "kind": "improved",
+          "items": [
+            {
+              "title": {
+                "en": "Lower idle memory usage",
+                "zhHans": "降低待机内存占用"
+              },
+              "detail": {
+                "en": "Closing Settings, Release Notes, or Setup Guide now releases their backing windows instead of keeping them hidden in memory. The menu bar popover releases its view hierarchy after sitting idle for a minute or on memory pressure, and Recent Snips thumbnails render lazily as you scroll.",
+                "zhHans": "关闭设置、更新记录或引导窗口后会释放底层窗口与视图树，不再常驻后台；菜单栏弹窗静默一分钟后（或收到内存压力时）自动释放视图，最近截屏条改为按需懒加载缩略图。"
+              }
+            },
+            {
+              "title": {
+                "en": "Smaller temporary and history caches",
+                "zhHans": "精简临时录屏与历史索引缓存"
+              },
+              "detail": {
+                "en": "Copied recordings now keep only the latest active file instead of three, Recent Snips visual fingerprints use lossless compression with full compatibility for existing history, and obsolete pre-0.13.3 upgrade backup folders are cleaned up safely on launch.",
+                "zhHans": "临时剪贴板录屏缓存仅保留最新一份拷贝；最近截屏指纹改用无损压缩以缩小索引文件（兼容旧版历史）；启动时自动安全清理旧版本遗留的升级备份目录。"
+              }
+            },
+            {
+              "title": {
+                "en": "Repository transition update compatibility",
+                "zhHans": "兼容仓库迁移后的应用内更新"
+              },
+              "detail": {
+                "en": "In-app updates use csteix-com/ccx by default while continuing to accept verified release links from gh-csteix/ccx, lizhichaox/ccx, and the same GitHub repository ID.",
+                "zhHans": "应用内更新默认使用 csteix-com/ccx，同时继续兼容来自 gh-csteix/ccx、lizhichaox/ccx 及同一仓库 ID 的已校验发布链接。"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.13.8",
       "date": "2026-12-17",
       "summary": {
@@ -322,8 +367,8 @@
                 "zhHans": "仓库迁移后仍可在应用内更新"
               },
               "detail": {
-                "en": "CCX recognizes releases from both lizhichaox/ccx and gh-csteix/ccx. It continues to verify the signed checksums and the app’s Developer ID before installation.",
-                "zhHans": "CCX 可识别 lizhichaox/ccx 和 gh-csteix/ccx 两个地址的发布版本。安装前仍会验证校验清单的签名、文件校验值和应用的开发者签名。"
+                "en": "CCX recognizes releases from both lizhichaox/ccx and csteix-com/ccx. It continues to verify the signed checksums and the app’s Developer ID before installation.",
+                "zhHans": "CCX 可识别 lizhichaox/ccx 和 csteix-com/ccx 两个地址的发布版本。安装前仍会验证校验清单的签名、文件校验值和应用的开发者签名。"
               }
             }
           ]

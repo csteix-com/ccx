@@ -4,6 +4,14 @@ Entries describe each version at the time of the change. See the [user guide](RE
 shortcuts and defaults, [security and privacy](SECURITY.md) for data handling and
 [ReleaseNotes.json](App/Resources/ReleaseNotes.json) for the bilingual notes bundled with CCX.
 
+## [0.13.9] - 2026-12-28
+
+### Improved
+
+- Lower idle memory footprint: closing Settings, Release Notes, or Setup Guide releases the underlying window and SwiftUI view tree instead of keeping them resident; the hidden menu bar popover tears down its hosting view after 60 seconds of inactivity (and immediately on memory pressure) while preserving recent snip metadata; and the Recent Snips strip renders thumbnails lazily with `LazyHStack`.
+- Tighter disk caches: temporary pasteboard recording staging keeps only the latest copied recording (down from 3), `ImageFingerprint` entries in `RecentSnips/index.json` use lossless LZFSE compression (remaining backward-compatible with legacy uncompressed entries while validating decompressed size strictly), and startup removes obsolete pre-0.13.3 `Application Support/CCX/UpgradeBackups` folders without following symlinks.
+- In-app updates target `csteix-com/ccx` while remaining compatible with the previous `gh-csteix/ccx` and `lizhichaox/ccx` release URLs and numeric repository ID `1467289876`.
+
 ## [0.13.8] - 2026-12-17
 
 ### Fixed
@@ -26,7 +34,7 @@ When upgrading from 0.13.3, choose **Settings → Updates → Manual** to check 
   Coverage remains available in the host test run.
 - The Resource Usage guide now describes the selected history policy and update schedule.
   It shows measured memory and cache sizes separately from the explanation of background activity.
-- When enabled, update checks and release links go directly to `gh-csteix/ccx`.
+- When enabled, update checks and release links go directly to `csteix-com/ccx`.
   Links from the previous repository and redirects to the same repository ID still work.
 
 ## [0.13.6] - 2026-12-14
@@ -72,9 +80,9 @@ When upgrading from 0.13.3, choose **Settings → Updates → Manual** to check 
 
 ### Improved
 
-- In-app updates now recognize CCX releases at both `lizhichaox/ccx` and `gh-csteix/ccx`, including GitHub redirects to the same repository ID. Manifest signature, archive, and Developer ID checks remain in place.
+- In-app updates now recognize CCX releases at both `lizhichaox/ccx` and `csteix-com/ccx`, including GitHub redirects to the same repository ID. Manifest signature, archive, and Developer ID checks remain in place.
 - Older builds can reject the repository redirect. If affected, quit CCX and replace the copy in Applications
-  with the universal build from [CCX releases](https://github.com/gh-csteix/ccx/releases/latest).
+  with the universal build from [CCX releases](https://github.com/csteix-com/ccx/releases/latest).
 
 ## [0.13.2] - 2026-12-10
 
