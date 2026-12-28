@@ -207,6 +207,104 @@ public enum AppUpdateInstaller {
         }
     }
 
+    /// Removes obsolete `Application Support/CCX/UpgradeBackups` left over from pre-0.13.3 builds
+    /// without following symlinks or touching entries not owned by the current user.
+    public static func cleanupLegacyUpgradeBackups(in appSupportRoot: URL? = nil) {
+        let root = appSupportRoot ?? FileManager.default
+            .urls(for: .applicationSupportDirectory, in: .userDomainMask)
+            .first?
+            .appendingPathComponent("CCX", isDirectory: true)
+        guard let root, PrivateFileSecurity.isOwnedRealDirectory(at: root) else {
+            return
+        }
+
+        let backupsURL = root.appendingPathComponent("UpgradeBackups", isDirectory: true)
+        let backupsPath = PrivateFileSecurity.normalizedPath(backupsURL.path)
+        let uid = Darwin.getuid()
+        var st = stat()
+        guard Darwin.lstat(backupsPath, &st) == 0,
+              (st.st_mode & S_IFMT) == S_IFDIR,
+              st.st_uid == uid
+        else {
+            return
+        }
+
+        removeOwnedDirectoryTree(at: backupsURL, uid: uid, maxDepth: 8)
+    }
+
+    private static func removeOwnedDirectoryTree(
+        at url: URL,
+        uid: uid_t,
+        depth: Int = 0,
+        maxDepth: Int = 8
+    ) {
+        let entryPath = PrivateFileSecurity.normalizedPath(url.path)
+        var st = stat()
+        guard Darwin.lstat(entryPath, &st) == 0, st.st_uid == uid else {
+            return
+        }
+
+        switch st.st_mode & S_IFMT {
+        case S_IFLNK, S_IFREG:
+            _ = Darwin.unlink(entryPath)
+        case S_IFDIR:
+            if depth < maxDepth {
+                let dirFD = Darwin.open(entryPath, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+                if dirFD >= 0 {
+                    var dirStat = stat()
+                    guard Darwin.fstat(dirFD, &dirStat) == 0,
+                          (dirStat.st_mode & S_IFMT) == S_IFDIR,
+                          dirStat.st_uid == uid,
+                          let dir = Darwin.fdopendir(dirFD)
+                    else {
+                        _ = Darwin.close(dirFD)
+                        return
+                    }
+
+                    var childNames: [String] = []
+                    while let direntPtr = Darwin.readdir(dir) {
+                        var nameBuf = direntPtr.pointee.d_name
+                        let name = withUnsafePointer(to: &nameBuf) { ptr in
+                            ptr.withMemoryRebound(to: CChar.self, capacity: Int(MAXNAMLEN) + 1) {
+                                String(cString: $0)
+                            }
+                        }
+                        if name == "." || name == ".." {
+                            continue
+                        }
+                        if PrivateFileSecurity.isValidSinglePathComponent(name) {
+                            childNames.append(name)
+                        }
+                    }
+
+                    let activeFD = Darwin.dirfd(dir)
+                    for name in childNames {
+                        var childStat = stat()
+                        guard activeFD >= 0,
+                              Darwin.fstatat(activeFD, name, &childStat, AT_SYMLINK_NOFOLLOW) == 0,
+                              childStat.st_uid == uid
+                        else {
+                            continue
+                        }
+                        switch childStat.st_mode & S_IFMT {
+                        case S_IFLNK, S_IFREG:
+                            _ = Darwin.unlinkat(activeFD, name, 0)
+                        case S_IFDIR:
+                            let childURL = url.appendingPathComponent(name, isDirectory: true)
+                            removeOwnedDirectoryTree(at: childURL, uid: uid, depth: depth + 1, maxDepth: maxDepth)
+                        default:
+                            break
+                        }
+                    }
+                    _ = Darwin.closedir(dir)
+                }
+            }
+            _ = Darwin.rmdir(entryPath)
+        default:
+            break
+        }
+    }
+
     /// Safely removes a user-owned staging directory strictly inside `<tmp>/CCXUpdates`.
     /// If the path is a symlink strictly inside `<tmp>/CCXUpdates`, unlinks only the symlink
     /// without following it. Refuses paths outside `<tmp>/CCXUpdates` or the root directory itself.

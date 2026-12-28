@@ -1,3 +1,4 @@
+import Compression
 import CoreGraphics
 import Foundation
 
@@ -17,18 +18,60 @@ public struct ImageFingerprint: Equatable, Codable, Sendable {
         case pixelWidth
         case pixelHeight
         case rgbaSamples
+        case compressedRGBA
     }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let width = try container.decode(Int.self, forKey: .pixelWidth)
         let height = try container.decode(Int.self, forKey: .pixelHeight)
+        guard width > 0, height > 0 else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .pixelWidth,
+                in: container,
+                debugDescription: "Invalid ImageFingerprint dimensions."
+            )
+        }
+        if container.contains(.compressedRGBA) {
+            let compressed = try container.decode(Data.self, forKey: .compressedRGBA)
+            guard compressed.count > 0, compressed.count < Self.sampleByteCount else {
+                throw DecodingError.dataCorruptedError(
+                    forKey: .compressedRGBA,
+                    in: container,
+                    debugDescription: "Invalid ImageFingerprint compressed sample payload size."
+                )
+            }
+            var decodedBuffer = [UInt8](repeating: 0, count: Self.sampleByteCount + 1)
+            let decodedSize = decodedBuffer.withUnsafeMutableBufferPointer { dst -> Int in
+                guard let dstBase = dst.baseAddress else { return 0 }
+                return compressed.withUnsafeBytes { srcRaw -> Int in
+                    guard let srcBase = srcRaw.bindMemory(to: UInt8.self).baseAddress else { return 0 }
+                    return compression_decode_buffer(
+                        dstBase, dst.count,
+                        srcBase, srcRaw.count,
+                        nil,
+                        COMPRESSION_LZFSE
+                    )
+                }
+            }
+            guard decodedSize == Self.sampleByteCount else {
+                throw DecodingError.dataCorruptedError(
+                    forKey: .compressedRGBA,
+                    in: container,
+                    debugDescription: "Invalid ImageFingerprint decompressed sample payload."
+                )
+            }
+            self.pixelWidth = width
+            self.pixelHeight = height
+            self.rgbaSamples = Array(decodedBuffer.prefix(Self.sampleByteCount))
+            return
+        }
         let encodedSamples = try container.decode(Data.self, forKey: .rgbaSamples)
-        guard width > 0, height > 0, encodedSamples.count == Self.sampleByteCount else {
+        guard encodedSamples.count == Self.sampleByteCount else {
             throw DecodingError.dataCorruptedError(
                 forKey: .rgbaSamples,
                 in: container,
-                debugDescription: "Invalid ImageFingerprint dimensions or sample payload."
+                debugDescription: "Invalid ImageFingerprint sample payload."
             )
         }
         self.pixelWidth = width
@@ -40,6 +83,25 @@ public struct ImageFingerprint: Equatable, Codable, Sendable {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(pixelWidth, forKey: .pixelWidth)
         try container.encode(pixelHeight, forKey: .pixelHeight)
+        if rgbaSamples.count == Self.sampleByteCount {
+            var compressedBuffer = [UInt8](repeating: 0, count: Self.sampleByteCount)
+            let compressedSize = compressedBuffer.withUnsafeMutableBufferPointer { dst -> Int in
+                guard let dstBase = dst.baseAddress else { return 0 }
+                return rgbaSamples.withUnsafeBufferPointer { src -> Int in
+                    guard let srcBase = src.baseAddress else { return 0 }
+                    return compression_encode_buffer(
+                        dstBase, dst.count,
+                        srcBase, src.count,
+                        nil,
+                        COMPRESSION_LZFSE
+                    )
+                }
+            }
+            if compressedSize > 0 && compressedSize < Self.sampleByteCount {
+                try container.encode(Data(compressedBuffer.prefix(compressedSize)), forKey: .compressedRGBA)
+                return
+            }
+        }
         try container.encode(Data(rgbaSamples), forKey: .rgbaSamples)
     }
 

@@ -95,7 +95,7 @@ final class UpdaterHardeningTests: XCTestCase {
         }
         tempDirectories.removeAll()
         for suite in createdSuites {
-            UserDefaults.standard.removePersistentDomain(forName: suite)
+            cleanupIsolatedUserDefaults(UserDefaults.standard, suiteName: suite)
         }
         createdSuites.removeAll()
         super.tearDown()
@@ -595,5 +595,50 @@ final class UpdaterHardeningTests: XCTestCase {
         }
         XCTAssertTrue(FileManager.default.fileExists(atPath: targetApp.appendingPathComponent("Contents/Info.plist").path))
         XCTAssertEqual(AppCodeSignatureVerifier.readBundleSemanticVersion(at: targetApp), AppSemanticVersion(major: 0, minor: 14, patch: 0))
+    }
+
+    func testCleanupLegacyUpgradeBackupsRemovesOwnedTreeAndRefusesSymlinks() throws {
+        // 1. Removes user-owned legacy UpgradeBackups/<version>/CCX.app.zip tree and root dir,
+        //    leaving sibling files and directories in appSupportRoot untouched.
+        let appSupportRoot = try makeTempDirectory()
+        let siblingDir = appSupportRoot.appendingPathComponent("History", isDirectory: true)
+        try FileManager.default.createDirectory(at: siblingDir, withIntermediateDirectories: true)
+        let siblingFile = appSupportRoot.appendingPathComponent("keep.txt")
+        try Data("keep-sibling".utf8).write(to: siblingFile)
+
+        let backupsDir = appSupportRoot.appendingPathComponent("UpgradeBackups", isDirectory: true)
+        let versionDir = backupsDir.appendingPathComponent("0.13.2", isDirectory: true)
+        try FileManager.default.createDirectory(at: versionDir, withIntermediateDirectories: true)
+        try Data("old-zip".utf8).write(to: versionDir.appendingPathComponent("CCX.app.zip"))
+
+        // 3. Symlink inside a real UpgradeBackups directory: unlink symlink, preserve target.
+        let externalDir = try makeTempDirectory()
+        let externalInsideTarget = externalDir.appendingPathComponent("inside-target.txt")
+        try Data("do-not-delete-inside".utf8).write(to: externalInsideTarget)
+        let innerSymlink = backupsDir.appendingPathComponent("linked-backup.zip")
+        try FileManager.default.createSymbolicLink(at: innerSymlink, withDestinationURL: externalInsideTarget)
+
+        AppUpdateInstaller.cleanupLegacyUpgradeBackups(in: appSupportRoot)
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: backupsDir.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: innerSymlink.path))
+        var st = stat()
+        XCTAssertNotEqual(Darwin.lstat(innerSymlink.path, &st), 0)
+        XCTAssertEqual(try Data(contentsOf: externalInsideTarget), Data("do-not-delete-inside".utf8))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: siblingDir.path))
+        XCTAssertEqual(try Data(contentsOf: siblingFile), Data("keep-sibling".utf8))
+
+        // 2. Symlinked UpgradeBackups directory itself: neither symlink nor external dir/file touched.
+        let externalBackupsDir = externalDir.appendingPathComponent("RealBackups", isDirectory: true)
+        try FileManager.default.createDirectory(at: externalBackupsDir, withIntermediateDirectories: true)
+        let externalBackupsFile = externalBackupsDir.appendingPathComponent("CCX.app.zip")
+        try Data("do-not-delete-dir".utf8).write(to: externalBackupsFile)
+        try FileManager.default.createSymbolicLink(at: backupsDir, withDestinationURL: externalBackupsDir)
+
+        AppUpdateInstaller.cleanupLegacyUpgradeBackups(in: appSupportRoot)
+
+        XCTAssertEqual(Darwin.lstat(backupsDir.path, &st), 0)
+        XCTAssertEqual(st.st_mode & S_IFMT, S_IFLNK)
+        XCTAssertEqual(try Data(contentsOf: externalBackupsFile), Data("do-not-delete-dir".utf8))
     }
 }

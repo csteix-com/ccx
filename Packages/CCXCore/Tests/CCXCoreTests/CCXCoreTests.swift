@@ -1,5 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
+import Compression
 import CoreGraphics
 import Darwin
 @testable import CCXCore
@@ -626,6 +627,120 @@ final class ClipboardStoreTests: XCTestCase {
         XCTAssertEqual(store.cachedClipboardIdentityIfKnown(), entry?.pinIdentity)
     }
 
+    func testImageFingerprintCodableCompressesLosslesslyAndDecodesLegacyPayload() throws {
+        // Synthetic UI-like capture with flat chrome, content region, and hairline border.
+        let uiImage = makeTestImage(width: 240, height: 160) { x, y in
+            if y < 28 { return (235, 237, 240, 255) }
+            if x == 0 || x == 239 || y == 159 { return (200, 204, 210, 255) }
+            if y >= 48 && y < 72 && x >= 24 && x < 120 { return (36, 118, 255, 255) }
+            return (250, 250, 252, 255)
+        }
+        let fingerprint = ImageFingerprint(image: uiImage)
+        let encoded = try JSONEncoder().encode(fingerprint)
+        let jsonObject = try XCTUnwrap(try JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        let compressedBase64 = try XCTUnwrap(jsonObject["compressedRGBA"] as? String)
+        XCTAssertNil(jsonObject["rgbaSamples"])
+
+        let rawBase64Length = ((9_216 + 2) / 3) * 4 // 12,288 bytes for raw 48x48 RGBA8
+        XCTAssertLessThan(encoded.count, rawBase64Length / 2)
+
+        let decoded = try JSONDecoder().decode(ImageFingerprint.self, from: encoded)
+        XCTAssertEqual(decoded, fingerprint)
+        XCTAssertTrue(decoded.matches(fingerprint))
+
+        // Legacy 0.13.8 uncompressed payload still decodes and matches newly computed fingerprints.
+        let compressedData = try XCTUnwrap(Data(base64Encoded: compressedBase64))
+        var rawBytes = [UInt8](repeating: 0, count: 9_216)
+        let rawSize = rawBytes.withUnsafeMutableBufferPointer { dst in
+            compressedData.withUnsafeBytes { src in
+                compression_decode_buffer(
+                    dst.baseAddress!, dst.count,
+                    src.bindMemory(to: UInt8.self).baseAddress!, src.count,
+                    nil,
+                    COMPRESSION_LZFSE
+                )
+            }
+        }
+        XCTAssertEqual(rawSize, 9_216)
+        let legacyPayload: [String: Any] = [
+            "pixelWidth": uiImage.width,
+            "pixelHeight": uiImage.height,
+            "rgbaSamples": Data(rawBytes).base64EncodedString(),
+        ]
+        let legacyData = try JSONSerialization.data(withJSONObject: legacyPayload)
+        let legacyDecoded = try JSONDecoder().decode(ImageFingerprint.self, from: legacyData)
+        XCTAssertEqual(legacyDecoded, fingerprint)
+        XCTAssertTrue(legacyDecoded.matches(fingerprint))
+
+        // Incompressible pseudo-random image still round-trips cleanly (fallback to rgbaSamples if needed).
+        var seed: UInt64 = 0x9E37_79B9_7F4A_7C15
+        let noisyImage = makeTestImage(width: 48, height: 48) { _, _ in
+            seed = seed &* 6364136223846793005 &+ 1442695040888963407
+            let r = UInt8(truncatingIfNeeded: seed >> 56)
+            let g = UInt8(truncatingIfNeeded: seed >> 48)
+            let b = UInt8(truncatingIfNeeded: seed >> 40)
+            return (r, g, b, 255)
+        }
+        let noisyFP = ImageFingerprint(image: noisyImage)
+        let noisyDecoded = try JSONDecoder().decode(ImageFingerprint.self, from: JSONEncoder().encode(noisyFP))
+        XCTAssertEqual(noisyDecoded, noisyFP)
+        XCTAssertTrue(noisyDecoded.matches(noisyFP))
+    }
+
+    func testImageFingerprintRejectsCorruptTruncatedOversizedAndInvalidPayloads() throws {
+        func lzfseCompress(_ input: [UInt8]) -> Data {
+            var output = [UInt8](repeating: 0, count: max(input.count, 64))
+            let written = output.withUnsafeMutableBufferPointer { dst in
+                input.withUnsafeBufferPointer { src in
+                    compression_encode_buffer(
+                        dst.baseAddress!, dst.count,
+                        src.baseAddress!, src.count,
+                        nil,
+                        COMPRESSION_LZFSE
+                    )
+                }
+            }
+            precondition(written > 0)
+            return Data(output.prefix(written))
+        }
+
+        let validCompressed = lzfseCompress([UInt8](repeating: 42, count: 9_216))
+        let bombCompressed = lzfseCompress([UInt8](repeating: 0, count: 9_216 + 1))
+        let shortCompressed = lzfseCompress([UInt8](repeating: 0, count: 9_216 - 1))
+        XCTAssertLessThan(bombCompressed.count, 9_216)
+
+        let badPayloads: [[String: Any]] = [
+            ["pixelWidth": 0, "pixelHeight": 10, "compressedRGBA": validCompressed.base64EncodedString()],
+            ["pixelWidth": 10, "pixelHeight": -1, "compressedRGBA": validCompressed.base64EncodedString()],
+            ["pixelWidth": 10, "pixelHeight": 10, "compressedRGBA": Data().base64EncodedString()],
+            ["pixelWidth": 10, "pixelHeight": 10, "compressedRGBA": Data([0xDE, 0xAD, 0xBE, 0xEF]).base64EncodedString()],
+            ["pixelWidth": 10, "pixelHeight": 10, "compressedRGBA": validCompressed.prefix(max(1, validCompressed.count / 2)).base64EncodedString()],
+            ["pixelWidth": 10, "pixelHeight": 10, "compressedRGBA": Data(repeating: 0xAA, count: 9_216).base64EncodedString()],
+            ["pixelWidth": 10, "pixelHeight": 10, "compressedRGBA": bombCompressed.base64EncodedString()],
+            ["pixelWidth": 10, "pixelHeight": 10, "compressedRGBA": shortCompressed.base64EncodedString()],
+        ]
+
+        for payload in badPayloads {
+            let data = try JSONSerialization.data(withJSONObject: payload)
+            XCTAssertThrowsError(try JSONDecoder().decode(ImageFingerprint.self, from: data), "\(payload)") { error in
+                guard case DecodingError.dataCorrupted = error else {
+                    return XCTFail("Expected DecodingError.dataCorrupted, got \(error) for \(payload)")
+                }
+            }
+        }
+
+        let nullCompressed = try JSONSerialization.data(withJSONObject: [
+            "pixelWidth": 10,
+            "pixelHeight": 10,
+            "compressedRGBA": NSNull(),
+        ])
+        XCTAssertThrowsError(try JSONDecoder().decode(ImageFingerprint.self, from: nullCompressed)) { error in
+            guard case DecodingError.valueNotFound = error else {
+                return XCTFail("Expected DecodingError.valueNotFound, got \(error)")
+            }
+        }
+    }
+
     func testHistoryPersistsAcrossRestartsPrunesEvictedAndDeletesOnClear() async throws {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("ccx-history-persist-\(UUID().uuidString)", isDirectory: true)
@@ -1215,7 +1330,7 @@ final class ClipboardStoreTests: XCTestCase {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defer {
             try? FileManager.default.removeItem(at: dir)
-            defaults.removePersistentDomain(forName: suiteName)
+            cleanupIsolatedUserDefaults(defaults, suiteName: suiteName)
         }
 
         let img1 = makeTestImage(width: 24, height: 18) { _, _ in (210, 40, 60, 255) }
@@ -1345,7 +1460,7 @@ final class ClipboardStoreTests: XCTestCase {
     func testConcealFromClipboardManagersTagsAndOmitsTransientType() throws {
         let suiteName = "com.lizhichaox.ccx.tests.conceal.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
 
         let pb = InMemoryClipboardPasteboard()
         let store = ClipboardStore(pasteboard: pb, userDefaults: defaults)
@@ -1627,7 +1742,7 @@ final class ClipboardStoreTests: XCTestCase {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defer {
             try? FileManager.default.removeItem(at: dir)
-            defaults.removePersistentDomain(forName: suiteName)
+            cleanupIsolatedUserDefaults(defaults, suiteName: suiteName)
         }
 
         // 1. Fresh launch already configured for .clearOnQuit writes ZERO files and doesn't create RecentSnips.
@@ -1742,7 +1857,7 @@ final class ClipboardStoreTests: XCTestCase {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         addTeardownBlock {
             try? FileManager.default.removeItem(at: directory)
-            UserDefaults.standard.removePersistentDomain(forName: suite)
+            cleanupIsolatedUserDefaults(defaults, suiteName: suite)
         }
         return (directory, defaults)
     }
