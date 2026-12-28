@@ -70,7 +70,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let pressure = DispatchSource.makeMemoryPressureSource(eventMask: [.warning, .critical], queue: .main)
         pressure.setEventHandler { [weak self] in
-            MainActor.assumeIsolated { self?.snipCoordinator.releaseRenderingCaches() }
+            MainActor.assumeIsolated {
+                self?.snipCoordinator.releaseRenderingCaches()
+                self?.menuBarController?.releaseHiddenPanelIfNeeded()
+                self?.settingsController?.releaseWindowIfHidden()
+                self?.releaseNotesController?.releaseWindowIfHidden()
+                self?.onboardingController?.releaseWindowIfHidden()
+            }
         }
         pressure.activate()
         let pressureBox = UncheckedSendableBox(pressure)
@@ -233,6 +239,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         DispatchQueue.global(qos: .utility).async {
             AppUpdateInstaller.cleanupStaleStagingDirectories()
+            AppUpdateInstaller.cleanupLegacyUpgradeBackups()
         }
 
         activityArbiter.onStateChanged = { [weak self] in

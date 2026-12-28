@@ -60,6 +60,16 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
 
     var onWindowVisibilityChanged: ((Bool) -> Void)?
     private(set) var isWindowVisible = false
+    var hasWindowForTesting: Bool { window != nil }
+
+    func releaseWindowIfHidden() {
+        guard !isWindowVisible, window?.isVisible != true, let closingWindow = window else { return }
+        closingWindow.delegate = nil
+        window = nil
+        DispatchQueue.main.async {
+            closingWindow.contentViewController = nil
+        }
+    }
 
     private let eventMonitorLock = OSAllocatedUnfairLock<UncheckedSendableBox<Any>?>(initialState: nil)
     private let teardownBag = TeardownBag()
@@ -160,6 +170,7 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
                     self.isWindowVisible = false
                     self.onWindowVisibilityChanged?(false)
                 }
+                self.releaseWindowIfHidden()
                 self.onTrySnip()
             },
             onRelaunch: { [weak self] in
@@ -237,6 +248,12 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
         if isWindowVisible {
             isWindowVisible = false
             onWindowVisibilityChanged?(false)
+        }
+        let closingWindow = window
+        closingWindow?.delegate = nil
+        window = nil
+        DispatchQueue.main.async {
+            closingWindow?.contentViewController = nil
         }
     }
 

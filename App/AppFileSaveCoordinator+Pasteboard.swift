@@ -3,7 +3,7 @@ import CCXRecord
 import Foundation
 
 extension AppFileSaveCoordinator {
-    private nonisolated static let maxRetainedPasteboardRecordings = 3
+    private nonisolated static let maxRetainedPasteboardRecordings = 1
     private nonisolated static let pasteboardCleanupQueue = DispatchQueue(
         label: "com.lizhichaox.ccx.pasteboard-cleanup",
         qos: .utility

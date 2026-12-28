@@ -68,6 +68,16 @@ final class ReleaseNotesWindowController: NSObject, NSWindowDelegate {
 
     var onWindowVisibilityChanged: ((Bool) -> Void)?
     private(set) var isWindowVisible = false
+    var hasWindowForTesting: Bool { window != nil }
+
+    func releaseWindowIfHidden() {
+        guard !isWindowVisible, window?.isVisible != true, let closingWindow = window else { return }
+        closingWindow.delegate = nil
+        window = nil
+        DispatchQueue.main.async {
+            closingWindow.contentViewController = nil
+        }
+    }
 
     init(
         updateManager: AppUpdateManager,
@@ -180,6 +190,12 @@ final class ReleaseNotesWindowController: NSObject, NSWindowDelegate {
         if isWindowVisible {
             isWindowVisible = false
             onWindowVisibilityChanged?(false)
+        }
+        let closingWindow = window
+        closingWindow?.delegate = nil
+        window = nil
+        DispatchQueue.main.async {
+            closingWindow?.contentViewController = nil
         }
     }
 }

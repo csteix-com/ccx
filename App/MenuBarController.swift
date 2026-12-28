@@ -65,13 +65,19 @@ final class MenuBarController: NSObject {
         var localKeyMonitor: UncheckedSendableBox<Any>?
         var menuBeginObserver: UncheckedSendableBox<NSObjectProtocol>?
         var menuEndObserver: UncheckedSendableBox<NSObjectProtocol>?
+        var idlePanelReleaseTask: Task<Void, Never>?
     }
 
     weak var delegate: MenuBarControllerDelegate?
     var onPanelVisibilityChanged: ((Bool) -> Void)?
+    var idlePanelReleaseDelay: Duration = .seconds(60)
 
     var isPanelVisible: Bool {
         panel?.isVisible == true
+    }
+
+    var hasPanelForTesting: Bool {
+        panel != nil
     }
 
     var recentSnipsForTesting: [SnipHistoryEntry] {
@@ -150,7 +156,7 @@ final class MenuBarController: NSObject {
     private var pendingLayoutPass = false
 
     var panel: MenuBarPanel?
-    private var hostingView: NSHostingView<MenuBarPopoverView>?
+    var hostingView: NSHostingView<MenuBarPopoverView>?
     private var pendingPopoverActionAnchor: NSRect?
 
     let eventMonitorState = OSAllocatedUnfairLock(initialState: EventMonitorState())
@@ -444,6 +450,7 @@ final class MenuBarController: NSObject {
     }
 
     func showPanel() {
+        cancelIdlePanelRelease()
         clipboardStore.pruneExpiredHistoryIfDue()
         lastUpdateLayoutKey = currentUpdateLayoutKey()
         syncModel()
@@ -487,6 +494,7 @@ final class MenuBarController: NSObject {
         if wasVisible {
             onPanelVisibilityChanged?(false)
         }
+        scheduleIdlePanelRelease()
     }
 
     private func ensurePanel() -> MenuBarPanel {

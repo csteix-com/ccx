@@ -6,9 +6,10 @@ import os
 
 extension MenuBarController: NSWindowDelegate {
     static func drainEventMonitors(from stateLock: OSAllocatedUnfairLock<EventMonitorState>) {
-        let (monitors, observers) = stateLock.withLock { state -> (
+        let (monitors, observers, idleReleaseTask) = stateLock.withLock { state -> (
             [UncheckedSendableBox<Any>],
-            [UncheckedSendableBox<NSObjectProtocol>]
+            [UncheckedSendableBox<NSObjectProtocol>],
+            Task<Void, Never>?
         ) in
             let monitors = [
                 state.globalMouseMonitor,
@@ -19,13 +20,16 @@ extension MenuBarController: NSWindowDelegate {
                 state.menuBeginObserver,
                 state.menuEndObserver,
             ].compactMap { $0 }
+            let idleReleaseTask = state.idlePanelReleaseTask
             state.globalMouseMonitor = nil
             state.localMouseMonitor = nil
             state.localKeyMonitor = nil
             state.menuBeginObserver = nil
             state.menuEndObserver = nil
-            return (monitors, observers)
+            state.idlePanelReleaseTask = nil
+            return (monitors, observers, idleReleaseTask)
         }
+        idleReleaseTask?.cancel()
         for monitor in monitors {
             NSEvent.removeMonitor(monitor.value)
         }
@@ -144,6 +148,43 @@ extension MenuBarController: NSWindowDelegate {
     func removeEventMonitors() {
         isTrackingContextMenu = false
         Self.drainEventMonitors(from: eventMonitorState)
+    }
+
+    func cancelIdlePanelRelease() {
+        let task = eventMonitorState.withLock { state -> Task<Void, Never>? in
+            let existing = state.idlePanelReleaseTask
+            state.idlePanelReleaseTask = nil
+            return existing
+        }
+        task?.cancel()
+    }
+
+    func scheduleIdlePanelRelease() {
+        cancelIdlePanelRelease()
+        guard panel != nil else { return }
+        let delay = idlePanelReleaseDelay
+        let task = Task { @MainActor [weak self] in
+            do {
+                try await Task.sleep(for: delay)
+            } catch {
+                return
+            }
+            self?.releaseHiddenPanelIfNeeded()
+        }
+        eventMonitorState.withLock { state in
+            state.idlePanelReleaseTask = task
+        }
+    }
+
+    func releaseHiddenPanelIfNeeded() {
+        cancelIdlePanelRelease()
+        guard panel?.isVisible != true, let oldPanel = panel else { return }
+        oldPanel.delegate = nil
+        panel = nil
+        hostingView = nil
+        DispatchQueue.main.async {
+            oldPanel.contentView = nil
+        }
     }
 
     func windowDidResignKey(_ notification: Notification) {

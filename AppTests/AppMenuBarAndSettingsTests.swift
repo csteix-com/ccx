@@ -36,7 +36,7 @@ final class AppMenuBarAndSettingsTests: XCTestCase {
         let suiteName = "com.lizhichaox.ccx.tests.menubar-copy.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defaults.removePersistentDomain(forName: suiteName)
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
 
         let pasteboard = InMemoryClipboardPasteboard()
         let store = ClipboardStore(pasteboard: pasteboard, userDefaults: defaults)
@@ -75,7 +75,7 @@ final class AppMenuBarAndSettingsTests: XCTestCase {
         let suiteName = "com.lizhichaox.ccx.tests.menubar-prune.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defaults.removePersistentDomain(forName: suiteName)
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
 
         let pasteboard = InMemoryClipboardPasteboard()
         let store = ClipboardStore(pasteboard: pasteboard, userDefaults: defaults)
@@ -171,5 +171,129 @@ final class AppMenuBarAndSettingsTests: XCTestCase {
         XCTAssertTrue(enBundle === CCXL10n.cachedMainBundleForTesting(for: .en))
         XCTAssertTrue(zhBundle === CCXL10n.cachedMainBundleForTesting(for: .zhHans))
         XCTAssertFalse(enBundle === zhBundle)
+    }
+
+    func testAuxiliaryWindowsReleaseBackingWindowOnCloseAndRecreateOnReopen() async throws {
+        let suiteName = "com.lizhichaox.ccx.tests.aux-windows.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defaults.removePersistentDomain(forName: suiteName)
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
+
+        let updateManager = AppUpdateManager(userDefaults: defaults)
+
+        let settings = SettingsWindowController(updateManager: updateManager)
+        XCTAssertFalse(settings.hasWindowForTesting)
+        settings.show()
+        XCTAssertTrue(settings.hasWindowForTesting)
+        let firstSettingsWindow = try XCTUnwrap(settings.window)
+        firstSettingsWindow.close()
+        XCTAssertFalse(settings.hasWindowForTesting)
+        XCTAssertFalse(settings.isWindowVisible)
+        await flushMainQueue()
+        XCTAssertNil(firstSettingsWindow.contentView)
+        settings.show()
+        XCTAssertTrue(settings.hasWindowForTesting)
+        let secondSettingsWindow = try XCTUnwrap(settings.window)
+        XCTAssertFalse(secondSettingsWindow === firstSettingsWindow)
+        secondSettingsWindow.close()
+        XCTAssertFalse(settings.hasWindowForTesting)
+
+        let releaseNotes = ReleaseNotesWindowController(updateManager: updateManager)
+        XCTAssertFalse(releaseNotes.hasWindowForTesting)
+        releaseNotes.show()
+        XCTAssertTrue(releaseNotes.hasWindowForTesting)
+        let firstRNWindow = try XCTUnwrap(NSApp.windows.first { $0.delegate === releaseNotes })
+        firstRNWindow.close()
+        XCTAssertFalse(releaseNotes.hasWindowForTesting)
+        XCTAssertFalse(releaseNotes.isWindowVisible)
+        await flushMainQueue()
+        XCTAssertNil(firstRNWindow.contentViewController)
+        releaseNotes.show()
+        XCTAssertTrue(releaseNotes.hasWindowForTesting)
+        let secondRNWindow = try XCTUnwrap(NSApp.windows.first { $0.delegate === releaseNotes })
+        XCTAssertFalse(secondRNWindow === firstRNWindow)
+        secondRNWindow.close()
+        XCTAssertFalse(releaseNotes.hasWindowForTesting)
+
+        let onboarding = OnboardingWindowController(onComplete: {}, onTrySnip: {})
+        XCTAssertFalse(onboarding.hasWindowForTesting)
+        onboarding.show()
+        XCTAssertTrue(onboarding.hasWindowForTesting)
+        let firstOnboardingWindow = try XCTUnwrap(NSApp.windows.first { $0.delegate === onboarding })
+        firstOnboardingWindow.close()
+        XCTAssertFalse(onboarding.hasWindowForTesting)
+        XCTAssertFalse(onboarding.isWindowVisible)
+        await flushMainQueue()
+        XCTAssertNil(firstOnboardingWindow.contentViewController)
+        onboarding.show()
+        XCTAssertTrue(onboarding.hasWindowForTesting)
+        let secondOnboardingWindow = try XCTUnwrap(NSApp.windows.first { $0.delegate === onboarding })
+        XCTAssertFalse(secondOnboardingWindow === firstOnboardingWindow)
+        secondOnboardingWindow.close()
+        XCTAssertFalse(onboarding.hasWindowForTesting)
+    }
+
+    func testMenuBarControllerReleasesHiddenPanelAfterIdleDelayAndRebuildsOnShow() async throws {
+        let suiteName = "com.lizhichaox.ccx.tests.menubar-idle.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defaults.removePersistentDomain(forName: suiteName)
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
+
+        let pasteboard = InMemoryClipboardPasteboard()
+        let store = ClipboardStore(pasteboard: pasteboard, userDefaults: defaults)
+        let pinManager = PinManager(clipboardStore: store)
+        let updateManager = AppUpdateManager(userDefaults: defaults)
+        let controller = MenuBarController(
+            pinManager: pinManager,
+            clipboardStore: store,
+            updateManager: updateManager
+        )
+        defer {
+            controller.hidePanel()
+            controller.releaseHiddenPanelIfNeeded()
+            NSStatusBar.system.removeStatusItem(controller.statusItem)
+        }
+
+        controller.idlePanelReleaseDelay = .milliseconds(40)
+        XCTAssertFalse(controller.hasPanelForTesting)
+
+        controller.showPanel()
+        XCTAssertTrue(controller.hasPanelForTesting)
+        XCTAssertTrue(controller.isPanelVisible)
+        let originalPanel = try XCTUnwrap(controller.panel)
+
+        controller.releaseHiddenPanelIfNeeded()
+        XCTAssertTrue(controller.hasPanelForTesting, "Visible panel must not be released")
+        XCTAssertTrue(controller.isPanelVisible)
+
+        controller.hidePanel()
+        XCTAssertFalse(controller.isPanelVisible)
+        controller.showPanel()
+        try await Task.sleep(for: .milliseconds(80))
+        XCTAssertTrue(controller.hasPanelForTesting, "Reopening before deadline must cancel idle teardown")
+        XCTAssertTrue(controller.isPanelVisible)
+        XCTAssertTrue(controller.panel === originalPanel)
+
+        controller.hidePanel()
+        XCTAssertFalse(controller.isPanelVisible)
+        let deadline = Date().addingTimeInterval(1.0)
+        while controller.hasPanelForTesting && Date() < deadline {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertFalse(controller.hasPanelForTesting, "Hidden panel must release after idle delay")
+        XCTAssertNil(controller.hostingView)
+        await flushMainQueue()
+        XCTAssertNil(originalPanel.contentView)
+
+        controller.showPanel()
+        XCTAssertTrue(controller.hasPanelForTesting)
+        XCTAssertTrue(controller.isPanelVisible)
+        XCTAssertFalse(controller.panel === originalPanel)
+    }
+
+    private func flushMainQueue() async {
+        let flushed = expectation(description: "main queue flush")
+        DispatchQueue.main.async { flushed.fulfill() }
+        await fulfillment(of: [flushed], timeout: 1.0)
     }
 }

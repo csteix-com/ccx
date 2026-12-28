@@ -22,8 +22,8 @@ final class AppRecordingSaveQueueTests: XCTestCase {
     }
 
     override func tearDown() async throws {
-        if let defaultsSuiteName {
-            userDefaults?.removePersistentDomain(forName: defaultsSuiteName)
+        if let defaultsSuiteName, let userDefaults {
+            cleanupIsolatedUserDefaults(userDefaults, suiteName: defaultsSuiteName)
         }
         if let tempRoot {
             try? FileManager.default.removeItem(at: tempRoot)
@@ -758,5 +758,41 @@ final class AppRecordingSaveQueueTests: XCTestCase {
         coordinator.flushPasteboardCleanupForTesting()
         XCTAssertEqual(callbackCount, 1)
         XCTAssertFalse(FileManager.default.fileExists(atPath: recordingURL.path))
+    }
+
+    func testCopyRecordingToPasteboardPrunesSupersededRecordingImmediately() async throws {
+        let store = ClipboardStore(pasteboard: InMemoryClipboardPasteboard(), userDefaults: userDefaults)
+        XCTAssertEqual(store.retentionPolicy, .keep20)
+        let arbiter = ActivityArbiter()
+        let pasteDir = tempRoot.appendingPathComponent("SingleRetainedPasteboard", isDirectory: true)
+        var updates = 0
+        let coordinator = AppFileSaveCoordinator(
+            clipboardStore: store, activityArbiter: arbiter, userDefaults: userDefaults,
+            pasteboardDirectoryProvider: { pasteDir }
+        )
+        coordinator.onClipboardOrHistoryUpdated = { updates += 1 }
+        let first = try makeRecordingResult(name: "first-clip.mp4", contents: "FIRST-CLIP")
+        coordinator.copyRecordingToPasteboard(first)
+        await waitUntil { updates == 1 && arbiter.canTerminateNow }
+        coordinator.flushPasteboardCleanupForTesting()
+        let afterFirst = try FileManager.default.contentsOfDirectory(at: pasteDir, includingPropertiesForKeys: nil)
+        XCTAssertEqual(afterFirst.count, 1)
+        let externalTarget = tempRoot.appendingPathComponent("external-keep.dat")
+        try Data("KEEP".utf8).write(to: externalTarget)
+        let seededLink = pasteDir.appendingPathComponent("seeded.mp4")
+        try FileManager.default.createSymbolicLink(at: seededLink, withDestinationURL: externalTarget)
+        try await Task.sleep(for: .milliseconds(25))
+        let second = try makeRecordingResult(name: "second-clip.mp4", contents: "SECOND-CLIP")
+        coordinator.copyRecordingToPasteboard(second)
+        await waitUntil { updates == 2 && arbiter.canTerminateNow }
+        coordinator.flushPasteboardCleanupForTesting()
+        XCTAssertNil(coordinator.pasteboardExpiryTask)
+        let afterSecond = try FileManager.default.contentsOfDirectory(at: pasteDir, includingPropertiesForKeys: nil)
+        XCTAssertEqual(afterSecond.count, 1)
+        XCTAssertNotEqual(afterSecond[0].lastPathComponent, afterFirst[0].lastPathComponent)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: afterFirst[0].path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: seededLink.path))
+        XCTAssertEqual(try Data(contentsOf: afterSecond[0]), Data("SECOND-CLIP".utf8))
+        XCTAssertEqual(try Data(contentsOf: externalTarget), Data("KEEP".utf8))
     }
 }

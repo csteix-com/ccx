@@ -468,7 +468,7 @@ private struct ScrollableRecentSnipsStrip: View {
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: Self.thumbnailSpacing) {
+            LazyHStack(spacing: Self.thumbnailSpacing) {
                 ForEach(entries) { entry in
                     RecentSnipThumbnail(
                         entry: entry,
