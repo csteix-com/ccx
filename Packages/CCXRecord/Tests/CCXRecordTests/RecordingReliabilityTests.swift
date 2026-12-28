@@ -54,9 +54,9 @@ struct RecordingReliabilityTests {
         try RecordingFileSecurity.ensureSecureStagingDirectory(at: root)
         defer { try? fm.removeItem(at: root) }
 
-        let suiteName = "CCXRecordDiscardFocus-\(UUID().uuidString)"
+        let suiteName = "com.lizhichaox.ccx.tests.record-discard-focus.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
 
         let region = makeRegion()
         let modalCases: [(name: String, phase: RecordingPhase, elapsed: TimeInterval)] = [
@@ -154,9 +154,9 @@ struct RecordingReliabilityTests {
         try RecordingFileSecurity.ensureSecureStagingDirectory(at: root)
         defer { try? fm.removeItem(at: root) }
 
-        let suiteName = "CCXRecordMidAlertFocus-\(UUID().uuidString)"
+        let suiteName = "com.lizhichaox.ccx.tests.record-mid-alert-focus.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
 
         let region = makeRegion()
 
@@ -272,9 +272,9 @@ struct RecordingReliabilityTests {
     // MARK: - Fix 5: Cancel immediately on display disconnect during startup
 
     @Test @MainActor func displayDisconnectDuringStartupCancelsImmediatelyWithoutCountdownWhileConnectedDisplaySkipsBoundsSync() async throws {
-        let suiteName = "CCXRecordStartupDisconnect-\(UUID().uuidString)"
+        let suiteName = "com.lizhichaox.ccx.tests.record-startup-disconnect.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
 
         let store = RecordingSettingsStore(defaults: defaults)
         store.save(RecordingSettings(format: .gif, countdownSeconds: 3))

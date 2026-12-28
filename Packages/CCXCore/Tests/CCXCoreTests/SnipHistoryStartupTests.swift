@@ -336,11 +336,11 @@ extension SnipHistoryStartupTests {
 
     func testExpiredOriginalAndPreviewPrunedBeforeStartupDelivery() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        let suite = "CCX.expired.\(UUID().uuidString)"
+        let suite = "com.lizhichaox.ccx.tests.expired.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer {
             try? FileManager.default.removeItem(at: directory)
-            defaults.removePersistentDomain(forName: suite)
+            cleanupIsolatedUserDefaults(defaults, suiteName: suite)
         }
         let initial = ClipboardStore(
             pasteboard: InMemoryClipboardPasteboard(), historyDirectoryURL: directory, userDefaults: defaults

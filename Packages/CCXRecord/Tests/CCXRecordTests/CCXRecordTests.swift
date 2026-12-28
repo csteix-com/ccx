@@ -72,9 +72,9 @@ struct CCXRecordTests {
         #expect(settings.videoFPS == 24 && settings.effectiveFPS == 24)
 
         // Settings store persists across instances using an isolated suite.
-        let suiteName = "CCXRecordTests-\(UUID().uuidString)"
+        let suiteName = "com.lizhichaox.ccx.tests.record.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
 
         let store1 = RecordingSettingsStore(defaults: defaults)
         let saved = RecordingSettings(
@@ -1142,9 +1142,9 @@ struct CCXRecordTests {
     }
 
     @Test @MainActor func coordinatorCancelIfInReadyPhaseKeyScopingAndStreamErrorClassification() throws {
-        let suiteName = "CCXRecordCoordTests-\(UUID().uuidString)"
+        let suiteName = "com.lizhichaox.ccx.tests.record-coord.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
 
         let coordinator = RecordingCoordinator(settingsStore: RecordingSettingsStore(defaults: defaults))
         let region = RecordingRegion(
@@ -1622,9 +1622,9 @@ struct CCXRecordTests {
 
         // 5. Pre-record dimension+FPS pill, continuous corners, mid-drag Esc recovery, recording pulse,
         //    Cmd+R reveal in .completed, custom-position rescue, and wrapped underlying error mapping.
-        let suiteName = "CCXRecordV010-\(UUID().uuidString)"
+        let suiteName = "com.lizhichaox.ccx.tests.record-v010.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
 
         let coordinator = RecordingCoordinator(settingsStore: RecordingSettingsStore(defaults: defaults))
         var outcomes: [RecordingOutcome] = []
@@ -1776,9 +1776,9 @@ struct CCXRecordTests {
     }
 
     @Test @MainActor func displayDisconnectRescuesActiveRecordingAndPreservesCompleted() throws {
-        let suiteName = "CCXRecordDisconnect-\(UUID().uuidString)"
+        let suiteName = "com.lizhichaox.ccx.tests.record-disconnect.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
 
         let region = RecordingRegion(
             displayID: 999_999,
@@ -2051,7 +2051,7 @@ struct CCXRecordTests {
     @Test @MainActor func countdownCancellationLeavesZeroStagedFiles() async throws {
         let suiteName = "com.lizhichaox.ccx.tests.countdown.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
 
         let store = RecordingSettingsStore(defaults: defaults)
         var settings = RecordingSettings(format: .gif, countdownSeconds: 3)
@@ -2160,9 +2160,9 @@ struct CCXRecordTests {
         try fm.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: root) }
 
-        let suiteName = "CCXRecordSaveCancel-\(UUID().uuidString)"
+        let suiteName = "com.lizhichaox.ccx.tests.record-save-cancel.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
 
         let region = RecordingRegion(
             displayID: 1,
@@ -2289,9 +2289,9 @@ struct CCXRecordTests {
         try fm.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: root) }
 
-        let suiteName = "CCXRecordDiscardConfirm-\(UUID().uuidString)"
+        let suiteName = "com.lizhichaox.ccx.tests.record-discard-confirm.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
 
         let region = RecordingRegion(
             displayID: 1,
@@ -2428,9 +2428,9 @@ struct CCXRecordTests {
         #expect(nonPositiveCountdown.countdownRemaining == nil)
         #expect(nonPositiveCountdown.formattedElapsed == "00:12")
 
-        let suiteName = "CCXRecordCountdownSkip-\(UUID().uuidString)"
+        let suiteName = "com.lizhichaox.ccx.tests.record-countdown-skip.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
 
         let store = RecordingSettingsStore(defaults: defaults)
         store.save(RecordingSettings(format: .gif, countdownSeconds: 3))
@@ -2508,9 +2508,9 @@ struct CCXRecordTests {
     }
 
     @Test @MainActor func displayDisconnectHidesBorderPanelAndSkipsStaleRedraws() throws {
-        let suiteName = "CCXRecordDisconnectBorder-\(UUID().uuidString)"
+        let suiteName = "com.lizhichaox.ccx.tests.record-disconnect-border.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
 
         let region = RecordingRegion(
             displayID: 888_888,
@@ -2597,9 +2597,9 @@ struct CCXRecordTests {
     }
 
     @Test @MainActor func coordinatorDeinitTearsDownLockBackedResourcesCleanly() async throws {
-        let suiteName = "CCXRecordDeinitTeardown-\(UUID().uuidString)"
+        let suiteName = "com.lizhichaox.ccx.tests.record-deinit-teardown.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
 
         let store = RecordingSettingsStore(defaults: defaults)
         store.save(RecordingSettings(format: .gif, countdownSeconds: 3))

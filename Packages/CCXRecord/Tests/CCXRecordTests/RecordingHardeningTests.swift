@@ -15,9 +15,9 @@ struct RecordingHardeningTests {
     // MARK: - P0: Eliminate Keyboard Hijack During Recording/Paused
 
     @Test @MainActor func borderAndControlPanelsResignKeyDuringCaptureAndKeepReadyCountdownCompletedShortcuts() throws {
-        let suiteName = "CCXRecordKeyFocus-\(UUID().uuidString)"
+        let suiteName = "com.lizhichaox.ccx.tests.record-key-focus.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
 
         let region = makeRegion()
         let coordinator = RecordingCoordinator(settingsStore: RecordingSettingsStore(defaults: defaults))
@@ -117,9 +117,9 @@ struct RecordingHardeningTests {
         try RecordingFileSecurity.ensureSecureStagingDirectory(at: root)
         defer { try? fm.removeItem(at: root) }
 
-        let suiteName = "CCXRecordDiscardPause-\(UUID().uuidString)"
+        let suiteName = "com.lizhichaox.ccx.tests.record-discard-pause.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
 
         let region = makeRegion()
 
@@ -368,9 +368,9 @@ struct RecordingHardeningTests {
         try fm.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: root) }
 
-        let suiteName = "CCXRecordSaveBorder-\(UUID().uuidString)"
+        let suiteName = "com.lizhichaox.ccx.tests.record-save-border.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
 
         let region = RecordingRegion(
             displayID: 888_888,

@@ -56,7 +56,7 @@ final class DelayedSnipTests: XCTestCase {
     func testDurationPersistenceRoundTripAndInvalidFallbacks() throws {
         let suiteName = "com.lizhichaox.ccx.tests.delayedSnip.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
 
         // Default when unset.
         XCTAssertEqual(DelayedSnipDuration.load(from: defaults), .threeSeconds)
@@ -114,7 +114,7 @@ final class DelayedSnipTests: XCTestCase {
 
         let suiteName = "com.lizhichaox.ccx.tests.delayedSnipHotKey.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
 
         XCTAssertEqual(HotKeyPreferences.storageKey(for: .delayedSnip), "CCXHotKeyCombo.delayedSnip")
         XCTAssertNil(HotKeyPreferences.loadBinding(for: .delayedSnip, from: defaults))

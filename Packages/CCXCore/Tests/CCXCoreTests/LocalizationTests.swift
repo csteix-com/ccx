@@ -463,7 +463,7 @@ final class LocalizationTests: XCTestCase {
         defer {
             CCXL10n.setLanguageOverrideForTesting(nil)
             CCXL10n.setPreferredLanguage(previousPreference, userDefaults: defaults)
-            defaults.removePersistentDomain(forName: suiteName)
+            cleanupIsolatedUserDefaults(defaults, suiteName: suiteName)
         }
 
         // Default and unrecognized values fall back cleanly to `.system`.

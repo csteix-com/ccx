@@ -2813,7 +2813,7 @@ final class PinPanelAndManagerTests: XCTestCase {
     func testReviewFixesPrivateSelectionCopyCheatSheetCancelOrderAndCap() throws {
         let suiteName = "com.lizhichaox.ccx.tests.pinreview.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
 
         let pb = InMemoryClipboardPasteboard()
         let store = ClipboardStore(pasteboard: pb, userDefaults: defaults)

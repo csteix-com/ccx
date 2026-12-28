@@ -70,9 +70,9 @@ struct RecordingUXPolishTests {
         try fm.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: root) }
 
-        let suiteName = "CCXRecordFinalizingDiscard-\(UUID().uuidString)"
+        let suiteName = "com.lizhichaox.ccx.tests.record-finalizing-discard.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
 
         let region = makeRegion()
 
@@ -168,9 +168,9 @@ struct RecordingUXPolishTests {
     // MARK: - 3. Public Coordinator Helpers
 
     @Test @MainActor func startRecordingIfReadyAndFocusCompletedHUDIfPresentGuardPhases() throws {
-        let suiteName = "CCXRecordPublicHelpers-\(UUID().uuidString)"
+        let suiteName = "com.lizhichaox.ccx.tests.record-public-helpers.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
 
         let store = RecordingSettingsStore(defaults: defaults)
         store.save(RecordingSettings(format: .gif, countdownSeconds: 0))
@@ -313,9 +313,9 @@ struct RecordingUXPolishTests {
         #expect(!negBorder.sizeLabelFrameForTesting.intersects(negHUDLocal.insetBy(dx: -4, dy: -4)))
 
         // 6. End-to-end coordinator wiring: dragging controlPanel onto sizeLabel moves sizeLabel out of the way.
-        let suiteName = "CCXRecordHUDCollisionE2E-\(UUID().uuidString)"
+        let suiteName = "com.lizhichaox.ccx.tests.record-hud-collision-e2e.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
 
         let coordinator = RecordingCoordinator(settingsStore: RecordingSettingsStore(defaults: defaults))
         let midScreenRegion = RecordingRegion(
@@ -370,9 +370,9 @@ struct RecordingUXPolishTests {
     }
 
     @Test @MainActor func countdownHUDExposesStartNowButtonWithShortcutHintAndSkipsCountdown() async throws {
-        let suiteName = "CCXRecordCountdownStartNow-\(UUID().uuidString)"
+        let suiteName = "com.lizhichaox.ccx.tests.record-countdown-start-now.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
 
         let store = RecordingSettingsStore(defaults: defaults)
         store.save(RecordingSettings(format: .gif, countdownSeconds: 3))
@@ -523,9 +523,9 @@ struct RecordingUXPolishTests {
     // MARK: - 9. HUD Double-Click Reset, Custom Position Preservation, FPS Hover Sync & Shadow Invalidation
 
     @Test @MainActor func hudDoubleClickResetCustomPositionPreservationFPSHoverSyncAndShadowInvalidation() throws {
-        let suiteName = "CCXRecordHUDPolish-\(UUID().uuidString)"
+        let suiteName = "com.lizhichaox.ccx.tests.record-hud-polish.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
 
         let region = makeRegion()
         let coordinator = RecordingCoordinator(settingsStore: RecordingSettingsStore(defaults: defaults))

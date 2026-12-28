@@ -461,7 +461,7 @@ final class AppTerminationAndArbiterTests: XCTestCase {
     func testPendingScreenRecordingRelaunchFlagConsumesOnce() {
         let suiteName = "com.lizhichaox.ccx.tests.relaunch-\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
 
         XCTAssertFalse(PermissionStatusModel.consumePendingScreenRecordingRelaunch(userDefaults: defaults))
         PermissionStatusModel.markPendingScreenRecordingRelaunch(userDefaults: defaults)
@@ -709,7 +709,7 @@ final class AppTerminationAndArbiterTests: XCTestCase {
 
         let suiteName = "com.lizhichaox.ccx.tests.updater-defaults.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
 
         let manager = AppUpdateManager(userDefaults: defaults)
         XCTAssertEqual(manager.updateMode, .offline)
@@ -720,7 +720,7 @@ final class AppTerminationAndArbiterTests: XCTestCase {
     func testSettingsUpdateModeMappingAndStateTransitions() {
         let suiteName = "com.lizhichaox.ccx.tests.update-mode.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
 
         let manager = AppUpdateManager(userDefaults: defaults)
         for mode in [SettingsUpdateMode.autoInstall, .manual, .autoCheck, .offline] {
@@ -738,7 +738,7 @@ final class AppTerminationAndArbiterTests: XCTestCase {
         defer {
             CCXL10n.setLanguageOverrideForTesting(nil)
             CCXL10n.setPreferredLanguage(previousPreference, userDefaults: defaults)
-            defaults.removePersistentDomain(forName: suiteName)
+            cleanupIsolatedUserDefaults(defaults, suiteName: suiteName)
         }
 
         CCXL10n.setLanguageOverrideForTesting(nil)

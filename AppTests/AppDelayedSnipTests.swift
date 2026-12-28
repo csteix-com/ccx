@@ -31,7 +31,7 @@ final class AppDelayedSnipTests: XCTestCase {
 
     func testFastCountdownEmitsTicksHidesNonActivatingHUDBeforeReady() async throws {
         let (defaults, suiteName) = makeIsolatedDefaults()
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
 
         let controller = DelayedSnipController(
             userDefaults: defaults,
@@ -96,7 +96,7 @@ final class AppDelayedSnipTests: XCTestCase {
 
     func testCancelStopsCountdownCleanlyWithoutFiringReady() async {
         let (defaults, suiteName) = makeIsolatedDefaults()
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
 
         let controller = DelayedSnipController(
             userDefaults: defaults,
@@ -142,7 +142,7 @@ final class AppDelayedSnipTests: XCTestCase {
 
     func testTriggerNowSkipsRemainingTicksHidesHUDFirstAndFiresReadyOnce() async {
         let (defaults, suiteName) = makeIsolatedDefaults()
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
 
         let controller = DelayedSnipController(
             userDefaults: defaults,
@@ -190,7 +190,7 @@ final class AppDelayedSnipTests: XCTestCase {
 
     func testDefaultDurationPersistsAcrossInstancesAndStartRemembersOverride() {
         let (defaults, suiteName) = makeIsolatedDefaults()
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
 
         let first = DelayedSnipController(
             userDefaults: defaults,
@@ -229,7 +229,7 @@ final class AppDelayedSnipTests: XCTestCase {
 
     func testDeinitCancelsActiveCountdownWithoutFiringReady() async {
         let (defaults, suiteName) = makeIsolatedDefaults()
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
 
         var readyCount = 0
         var controller: DelayedSnipController? = DelayedSnipController(
@@ -247,7 +247,7 @@ final class AppDelayedSnipTests: XCTestCase {
 
     func testRefreshLocalizationHandlesIdleAndActiveStates() {
         let (defaults, suiteName) = makeIsolatedDefaults()
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
 
         let controller = DelayedSnipController(
             userDefaults: defaults,
@@ -271,7 +271,7 @@ final class AppDelayedSnipTests: XCTestCase {
 
     func testInitialSelectionPreservedForToolbarTriggeredDelayedRecapture() async {
         let (defaults, suiteName) = makeIsolatedDefaults()
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
 
         let controller = DelayedSnipController(
             userDefaults: defaults,
@@ -307,7 +307,7 @@ final class AppDelayedSnipTests: XCTestCase {
 
     func testStartWithNilDurationReloadsExternalUserDefaultsChange() {
         let (defaults, suiteName) = makeIsolatedDefaults()
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
 
         let controller = DelayedSnipController(
             userDefaults: defaults,

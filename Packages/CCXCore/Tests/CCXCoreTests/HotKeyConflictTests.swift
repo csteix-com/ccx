@@ -363,7 +363,7 @@ final class HotKeyConflictTests: XCTestCase {
     func testHotKeyPreferencesPersistenceDefaultCleanupAndCorruptFallback() throws {
         let suiteName = "com.lizhichaox.ccx.tests.hotkeys.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
 
         // Default when unset.
         XCTAssertEqual(HotKeyPreferences.loadCombo(for: .snip, from: defaults), .defaultSnip)
