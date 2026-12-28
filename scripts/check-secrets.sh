@@ -163,8 +163,8 @@ def check_forbidden_filename(rel_path: str) -> Optional[str]:
         if base_lower not in ALLOWED_ENV_TEMPLATES:
             return "local environment file (.env)"
 
-    if rel_lower == "config/localsigning.xcconfig" or base_lower == "localsigning.xcconfig":
-        return "local Xcode signing config (Config/LocalSigning.xcconfig)"
+    if rel_lower in ("apps/config/localsigning.xcconfig", "config/localsigning.xcconfig") or base_lower == "localsigning.xcconfig":
+        return "local Xcode signing config (apps/config/LocalSigning.xcconfig)"
 
     for ext in FORBIDDEN_EXTENSIONS:
         if base_lower.endswith(ext):
@@ -227,6 +227,13 @@ def parse_local_config_file(full_path: str, rel_label: str, is_xcconfig: bool) -
 def load_local_secrets(repo_root: str) -> list[tuple[str, str, str]]:
     secrets: list[tuple[str, str, str]] = []
     secrets.extend(parse_local_config_file(os.path.join(repo_root, ".env"), ".env", is_xcconfig=False))
+    secrets.extend(
+        parse_local_config_file(
+            os.path.join(repo_root, "apps", "config", "LocalSigning.xcconfig"),
+            "apps/config/LocalSigning.xcconfig",
+            is_xcconfig=True,
+        )
+    )
     secrets.extend(
         parse_local_config_file(
             os.path.join(repo_root, "Config", "LocalSigning.xcconfig"),
@@ -492,7 +499,7 @@ def main(argv: list[str]) -> int:
         for item in findings:
             print(f"  {item}", file=sys.stderr)
         print(
-            "Commit/push blocked. Remove sensitive files or values (use untracked .env or Config/LocalSigning.xcconfig).",
+            "Commit/push blocked. Remove sensitive files or values (use untracked .env or apps/config/LocalSigning.xcconfig).",
             file=sys.stderr,
         )
         return 1

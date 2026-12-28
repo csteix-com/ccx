@@ -678,7 +678,7 @@ final class AppTerminationAndArbiterTests: XCTestCase {
             .resolvingSymlinksInPath()
             .deletingLastPathComponent()
             .deletingLastPathComponent()
-            .appendingPathComponent("App/Info.plist")
+            .appendingPathComponent("macos/Info.plist")
         if FileManager.default.fileExists(atPath: plistURL.path) {
             let data = try Data(contentsOf: plistURL)
             let plist = try XCTUnwrap(

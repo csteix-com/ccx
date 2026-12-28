@@ -17,7 +17,7 @@
 # Signing
 #   CODE_SIGN_IDENTITY overrides automatic selection. Otherwise prefer
 #   Developer ID Application, then Apple Development. DEVELOPMENT_TEAM or
-#   Config/LocalSigning.xcconfig can specify the certificate's team OU.
+#   apps/config/LocalSigning.xcconfig can specify the certificate's team OU.
 #   Ad-hoc fallback cannot preserve macOS permission grants across builds.
 #   Use the host for Keychain signing, installation and launch.
 
@@ -83,7 +83,7 @@ DERIVED_DATA_PATH=".build/xcode"
 APP_PATH="$DERIVED_DATA_PATH/Build/Products/$CONFIGURATION/CCX.app"
 INSTALL_DIR="${CCX_INSTALL_DIR:-/Applications}"
 INSTALLED_APP="$INSTALL_DIR/CCX.app"
-LOCAL_SIGNING_XCCONFIG="Config/LocalSigning.xcconfig"
+LOCAL_SIGNING_XCCONFIG="apps/config/LocalSigning.xcconfig"
 LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Versions/Current/Frameworks/LaunchServices.framework/Versions/Current/Support/lsregister"
 ARCH="$(uname -m)"
 

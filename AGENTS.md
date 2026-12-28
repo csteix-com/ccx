@@ -51,12 +51,12 @@ and [project.yml](project.yml) for build settings.
 
 | Area | Entry point | What to check |
 | --- | --- | --- |
-| Lifecycle and UI | `App/`, `AppTests/` | Use `ActivityArbiter`. Open pins defer silent installs but allow quit. |
-| Shared services | `Packages/CCXCore/` | Clipboard, history, permissions, hotkeys, geometry, Vision OCR and updates. |
-| Capture | `Packages/CCXCapture/` | Preserve the exact selection across delayed snips and Snip ↔ Record switches. |
-| Annotation | `Packages/CCXAnnotate/` | Share `AnnotationInteractionEngine`. Limit GPU effects to the active region. |
-| Pins | `Packages/CCXPin/` | Non-activating panels across Spaces, click-through, gestures and display rescue. |
-| Recording | `Packages/CCXRecord/` | Stop the mic on pause. Recover on display loss or Save As cancellation. |
+| Lifecycle and UI | `apps/macos/`, `apps/macos-tests/` | Use `ActivityArbiter`. Open pins defer silent installs but allow quit. |
+| Shared services | `packages/CCXCore/` | Clipboard, history, permissions, hotkeys, geometry, Vision OCR and updates. |
+| Capture | `packages/CCXCapture/` | Preserve the exact selection across delayed snips and Snip ↔ Record switches. |
+| Annotation | `packages/CCXAnnotate/` | Share `AnnotationInteractionEngine`. Limit GPU effects to the active region. |
+| Pins | `packages/CCXPin/` | Non-activating panels across Spaces, click-through, gestures and display rescue. |
+| Recording | `packages/CCXRecord/` | Stop the mic on pause. Recover on display loss or Save As cancellation. |
 
 ### Implementation constraints
 
@@ -83,7 +83,7 @@ Update affected instructions in the same change as the behavior. Check shortcuts
 settings help against the implementation. Keep user steps in [README.md](README.md), data handling and release
 safeguards in [SECURITY.md](SECURITY.md), and command options in the corresponding script's `--help`.
 For releases, match versions and dates in [CHANGELOG.md](CHANGELOG.md) and the
-[bilingual catalog](App/Resources/ReleaseNotes.json). Preserve historical entries.
+[bilingual catalog](apps/macos/Resources/ReleaseNotes.json). Preserve historical entries.
 Run `python3 scripts/check-docs.py` for local links and release alignment. Review meaning and external links separately.
 
 ## Verify changes
@@ -93,7 +93,7 @@ Each package has its own manifest. This example runs the local clipboard suite.
 
 ```bash
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
-  swift test --package-path Packages/CCXCore --filter LocalClipboardTests
+  swift test --package-path packages/CCXCore --filter LocalClipboardTests
 ```
 
 Choose the row that covers the change. `verify-all.sh` sets `DEVELOPER_DIR` and preserves the build number.
@@ -104,7 +104,7 @@ Choose the row that covers the change. `verify-all.sh` sets `DEVELOPER_DIR` and 
 | Packages or scripts | `./scripts/verify-all.sh` checks secrets, shell syntax, docs, diffs and all five package suites. |
 | App, integration or release | `./scripts/verify-all.sh --build` adds a Release build and Debug `CCXTests`. |
 
-Add regression tests in the affected package or `AppTests/`. For privacy and idle changes cover denial,
+Add regression tests in the affected package or `apps/macos-tests/`. For privacy and idle changes cover denial,
 cancellation and teardown in `LocalClipboardTests`, `SnipHistoryStartupTests` or `AppUpdaterTests` as applicable.
 Use the host for signing, Metal toolchain access, host tests and LaunchServices. If SwiftPM reports a manifest
 error, check for denied Clang module cache writes. Report sandbox failures separately from test failures and
@@ -121,7 +121,7 @@ state what remains unverified.
   signature, designated requirement and pinned manifest key when replacing a signed build.
 - Use Developer ID Application or Apple Development for permission tests. The script can fall back to ad-hoc
   signing, which is unsuitable for TCC tests. Let it detect the team or supply the certificate OU through
-  `DEVELOPMENT_TEAM` or untracked `Config/LocalSigning.xcconfig`.
+  `DEVELOPMENT_TEAM` or untracked `apps/config/LocalSigning.xcconfig`.
   Keep `com.lizhichaox.ccx`, `LSUIElement`, accessory activation, high-resolution support,
   non-sandboxed entitlements and all three capture usage descriptions. Relaunch after the first screen recording grant.
 - For releases use `./scripts/bump-version.sh patch` for fixes, `minor` for new capabilities and `major` for breaking
@@ -138,5 +138,5 @@ state what remains unverified.
 
 - Keep documentation, code comments and commits in English. Preserve unrelated edits. Never modify sibling repositories.
   Make atomic commits. Keep checks local and add no GitHub Actions workflows unless requested.
-- Enable `git config core.hooksPath .githooks` once per clone. Keep `.env` and `Config/LocalSigning.xcconfig` untracked.
+- Enable `git config core.hooksPath .githooks` once per clone. Keep `.env` and `apps/config/LocalSigning.xcconfig` untracked.
   Do not push, publish or upload artifacts without authorization.

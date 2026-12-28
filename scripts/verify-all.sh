@@ -86,8 +86,8 @@ echo "Git diff check passed."
 
 echo "==> [4/$TOTAL_STEPS] SwiftPM unit tests (${#PACKAGES[@]} packages)"
 for pkg in "${PACKAGES[@]}"; do
-  echo "  -> Testing Packages/$pkg"
-  swift test --package-path "Packages/$pkg" ${EXTRA_SWIFT_TEST_ARGS[@]+"${EXTRA_SWIFT_TEST_ARGS[@]}"}
+  echo "  -> Testing packages/$pkg"
+  swift test --package-path "packages/$pkg" ${EXTRA_SWIFT_TEST_ARGS[@]+"${EXTRA_SWIFT_TEST_ARGS[@]}"}
 done
 
 if [[ "$RUN_BUILD" -eq 1 ]]; then

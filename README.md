@@ -186,7 +186,7 @@ The local checks use Python 3. Run commands from the repository root. Enable the
 The install command quits running CCX and replaces `/Applications/CCX.app`. Save work first.
 `--no-install` still relaunches the app. `--build-only` still advances the build unless paired with `--no-bump`.
 
-See [AGENTS.md](AGENTS.md) for package tests and versioning, [local signing settings](Config/LocalSigning.xcconfig.example)
+See [AGENTS.md](AGENTS.md) for package tests and versioning, [local signing settings](apps/config/LocalSigning.xcconfig.example)
 for identity configuration and [release packaging](SECURITY.md#release-packaging) for signed distribution.
 
 ## License

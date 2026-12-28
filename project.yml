@@ -6,8 +6,8 @@
 # Signing: this is a public repository, so no personal Team ID or release signing key lives here.
 # Provide DEVELOPMENT_TEAM (and optional CCX_MANIFEST_SIGNING_PUBLIC_KEY) either on the
 # xcodebuild command line (`DEVELOPMENT_TEAM=XXXXXXXXXX`, done automatically by
-# scripts/build-and-run.sh) or through the untracked Config/LocalSigning.xcconfig
-# (copy Config/LocalSigning.xcconfig.example). Neither setting may be hardcoded in
+# scripts/build-and-run.sh) or through the untracked apps/config/LocalSigning.xcconfig
+# (copy apps/config/LocalSigning.xcconfig.example). Neither setting may be hardcoded in
 # target settings below, because target settings override xcconfig values.
 
 name: CCX
@@ -24,15 +24,15 @@ options:
 
 packages:
   CCXCore:
-    path: Packages/CCXCore
+    path: packages/CCXCore
   CCXAnnotate:
-    path: Packages/CCXAnnotate
+    path: packages/CCXAnnotate
   CCXCapture:
-    path: Packages/CCXCapture
+    path: packages/CCXCapture
   CCXPin:
-    path: Packages/CCXPin
+    path: packages/CCXPin
   CCXRecord:
-    path: Packages/CCXRecord
+    path: packages/CCXRecord
 
 settings:
   base:
@@ -46,10 +46,10 @@ targets:
     platform: macOS
     deploymentTarget: "15.0"
     configFiles:
-      Debug: Config/CCX.xcconfig
-      Release: Config/CCX.xcconfig
+      Debug: apps/config/CCX.xcconfig
+      Release: apps/config/CCX.xcconfig
     sources:
-      - path: App
+      - path: apps/macos
     dependencies:
       - package: CCXCore
       - package: CCXCapture
@@ -64,9 +64,9 @@ targets:
         SWIFT_STRICT_CONCURRENCY: complete
         MARKETING_VERSION: "0.13.9"
         CURRENT_PROJECT_VERSION: 49
-        INFOPLIST_FILE: App/Info.plist
+        INFOPLIST_FILE: apps/macos/Info.plist
         GENERATE_INFOPLIST_FILE: NO
-        CODE_SIGN_ENTITLEMENTS: App/CCX.entitlements
+        CODE_SIGN_ENTITLEMENTS: apps/macos/CCX.entitlements
         CODE_SIGN_STYLE: Manual
         CODE_SIGN_IDENTITY: "Apple Development"
         PROVISIONING_PROFILE_SPECIFIER: ""
@@ -102,10 +102,10 @@ targets:
     platform: macOS
     deploymentTarget: "15.0"
     configFiles:
-      Debug: Config/CCX.xcconfig
-      Release: Config/CCX.xcconfig
+      Debug: apps/config/CCX.xcconfig
+      Release: apps/config/CCX.xcconfig
     sources:
-      - path: AppTests
+      - path: apps/macos-tests
     dependencies:
       - target: CCX
       - package: CCXCore

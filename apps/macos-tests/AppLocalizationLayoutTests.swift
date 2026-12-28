@@ -6,7 +6,7 @@ import Foundation
 import SwiftUI
 import XCTest
 
-/// Verifies live localized strings and formatting helpers directly from `App/` against single-line
+/// Verifies live localized strings and formatting helpers directly from `apps/macos/` against single-line
 /// `NSFont` pixel-width budgets for Settings (368pt), Menu Bar Popover (316pt), and Setup Guide (464pt)
 /// across both English (`en`) and Simplified Chinese (`zh-Hans`).
 @MainActor

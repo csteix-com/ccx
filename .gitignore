@@ -36,6 +36,7 @@ xcuserdata/
 CCX.xcodeproj/
 
 # Personal signing settings (public repository)
+apps/config/LocalSigning.xcconfig
 Config/LocalSigning.xcconfig
 *.p8
 *.p12

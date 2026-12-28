@@ -99,7 +99,7 @@ no screenshots, recognized text, file paths from the user's Mac, clipboard conte
 ## Release packaging
 
 Use a Developer ID Application identity and the certificate's team OU. Configure local settings from
-[the signing example](Config/LocalSigning.xcconfig.example). Keep `.env`, `Config/LocalSigning.xcconfig`,
+[the signing example](apps/config/LocalSigning.xcconfig.example). Keep `.env`, `apps/config/LocalSigning.xcconfig`,
 credentials and private keys untracked. Use regular, non-symlink files with `0600` or `0400` permissions for
 the notarization environment file, API key and manifest signing key.
 

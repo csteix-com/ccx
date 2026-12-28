@@ -23,10 +23,10 @@ import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DESIGN_DIR = os.path.join(ROOT, "Design", "Icon")
-APPICON_DIR = os.path.join(ROOT, "App", "Assets.xcassets", "AppIcon.appiconset")
-BRANDICON_DIR = os.path.join(ROOT, "App", "Assets.xcassets", "BrandIcon.imageset")
-MENUBARICON_DIR = os.path.join(ROOT, "App", "Assets.xcassets", "MenuBarIcon.imageset")
+DESIGN_DIR = os.path.join(ROOT, "assets", "design", "icon")
+APPICON_DIR = os.path.join(ROOT, "apps", "macos", "Assets.xcassets", "AppIcon.appiconset")
+BRANDICON_DIR = os.path.join(ROOT, "apps", "macos", "Assets.xcassets", "BrandIcon.imageset")
+MENUBARICON_DIR = os.path.join(ROOT, "apps", "macos", "Assets.xcassets", "MenuBarIcon.imageset")
 
 CHROME_CANDIDATES = [
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -573,7 +573,7 @@ def main() -> None:
 
     write_contents_json()
     write_brand_icon_imageset()
-    print("Generated Design/Icon SVG masters, 20 AppIcon PNGs, BrandIcon imageset, and MenuBarIcon imageset")
+    print("Generated assets/design/icon SVG masters, 20 AppIcon PNGs, BrandIcon imageset, and MenuBarIcon imageset")
 
 
 if __name__ == "__main__":

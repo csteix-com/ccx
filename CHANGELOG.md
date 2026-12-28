@@ -2,7 +2,7 @@
 
 Entries describe each version at the time of the change. See the [user guide](README.md) for current
 shortcuts and defaults, [security and privacy](SECURITY.md) for data handling and
-[ReleaseNotes.json](App/Resources/ReleaseNotes.json) for the bilingual notes bundled with CCX.
+[ReleaseNotes.json](apps/macos/Resources/ReleaseNotes.json) for the bilingual notes bundled with CCX.
 
 ## [0.13.9] - 2026-12-28
 

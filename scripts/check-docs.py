@@ -9,7 +9,7 @@ from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 GUIDES = ("README.md", "SECURITY.md", "CHANGELOG.md", "AGENTS.md")
-NOTES = "App/Resources/ReleaseNotes.json"
+NOTES = "apps/macos/Resources/ReleaseNotes.json"
 
 
 def check_history(changelog):

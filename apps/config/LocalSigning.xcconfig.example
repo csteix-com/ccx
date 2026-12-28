@@ -1,4 +1,4 @@
-// Copy this file to Config/LocalSigning.xcconfig (untracked) and fill in the
+// Copy this file to apps/config/LocalSigning.xcconfig (untracked) and fill in the
 // Team ID (the `OU` field) of your installed "Developer ID Application" or
 // "Apple Development" certificate:
 //
