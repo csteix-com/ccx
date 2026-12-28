@@ -2,7 +2,7 @@ import Foundation
 
 /// Enforces strict HTTPS host and path allowlisting for GitHub Releases metadata and downloads.
 public enum AppUpdateURLPolicy {
-    private static let primaryRepository = "gh-csteix/ccx"
+    private static let primaryRepository = "csteix-com/ccx"
     public static let latestReleaseAPIURL = URL(string: "https://api.github.com/repos/\(primaryRepository)/releases/latest")!
     public static let releasesPageURL = URL(string: "https://github.com/\(primaryRepository)/releases/latest")!
     public static let releasesIndexURL = URL(string: "https://github.com/\(primaryRepository)/releases")!
@@ -15,8 +15,8 @@ public enum AppUpdateURLPolicy {
         "github-releases.githubusercontent.com",
     ]
 
-    // Keep the previous owner for release links issued before the transfer.
-    private static let repositories = [primaryRepository, "lizhichaox/ccx"]
+    // Keep previous owners for release links issued before repository transfers.
+    private static let repositories = [primaryRepository, "gh-csteix/ccx", "lizhichaox/ccx"]
     // An API redirect may use the stable numeric repository ID. Only permit the latest release.
     private static let latestReleasePaths = Set(
         repositories.map { "/repos/\($0)/releases/latest" } + ["/repositories/1467289876/releases/latest"]
@@ -84,7 +84,7 @@ public enum AppUpdateURLPolicy {
     }
 
     /// Returns `true` only when `url` passes `isAllowedDownloadURL`, scopes `github.com` paths strictly
-    /// to CCX releases under either owner, ensures `*.githubusercontent.com` asset URLs have safe
+    /// to CCX releases under any allowed owner, ensures `*.githubusercontent.com` asset URLs have safe
     /// non-empty HTTPS paths, and excludes `api.github.com` for release pages and asset downloads.
     public static func isAllowedRepoReleaseURL(_ url: URL, requireGitHubHost: Bool) -> Bool {
         guard isAllowedDownloadURL(url),

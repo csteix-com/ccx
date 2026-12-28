@@ -121,7 +121,7 @@ final class AppUpdaterTests: XCTestCase {
         }
         tempDirectories.removeAll()
         for suite in createdSuites {
-            UserDefaults.standard.removePersistentDomain(forName: suite)
+            cleanupIsolatedUserDefaults(UserDefaults.standard, suiteName: suite)
         }
         createdSuites.removeAll()
         super.tearDown()
@@ -272,14 +272,15 @@ final class AppUpdaterTests: XCTestCase {
     }
 
     func testUpdateEntryPointsUseCurrentRepositoryWithoutRedirects() {
-        let releases = "https://github.com/gh-csteix/ccx/releases"
+        let releases = "https://github.com/csteix-com/ccx/releases"
         XCTAssertEqual(AppUpdateURLPolicy.latestReleaseAPIURL.absoluteString,
-                       "https://api.github.com/repos/gh-csteix/ccx/releases/latest")
+                       "https://api.github.com/repos/csteix-com/ccx/releases/latest")
         XCTAssertEqual(AppUpdateURLPolicy.releasesPageURL.absoluteString, "\(releases)/latest")
     }
 
     func testRepositoryTransferSupportsBothReleaseOwnersAndPinnedAPIRedirect() throws {
-        for owner in ["lizhichaox", "gh-csteix"] {
+        let allowedOwners = ["lizhichaox", "gh-csteix", "csteix-com"]
+        for owner in allowedOwners {
             let root = "https://github.com/\(owner)/ccx/releases"
             let names = ["CCX-0.5.0-macOS-universal.zip", "CCX-0.5.0-macOS-universal.dmg",
                          "SHA256SUMS.txt", "SHA256SUMS.txt.sig"]
@@ -294,18 +295,24 @@ final class AppUpdaterTests: XCTestCase {
                 return XCTFail("Missing release under \(owner)")
             }
             XCTAssertEqual(info.releaseURL.absoluteString, "\(root)/tag/v0.5.0")
+            XCTAssertTrue(AppUpdateURLPolicy.isAllowedRepoReleaseURL(info.releaseURL, requireGitHubHost: true))
+            XCTAssertFalse(AppUpdateURLPolicy.isAllowedGitHubAPIURL(info.releaseURL))
             let urls = [info.zipDownloadURL, try XCTUnwrap(info.dmgDownloadURL),
                         info.checksumsDownloadURL, try XCTUnwrap(info.checksumsSignatureDownloadURL)]
             for (name, url) in zip(names, urls) {
                 XCTAssertEqual(url.absoluteString, "\(root)/download/v0.5.0/\(name)")
+                XCTAssertTrue(AppUpdateURLPolicy.isAllowedRepoReleaseURL(url, requireGitHubHost: true))
+                XCTAssertTrue(AppUpdateURLPolicy.isAllowedRepoReleaseURL(url, requireGitHubHost: false))
                 XCTAssertTrue(URLSessionAppUpdateTransport.isAllowedRequestURL(
                     url, destinationURL: nil, allowGitHubAPIHost: false
                 ))
             }
         }
 
-        for path in ["repos/lizhichaox/ccx", "repos/gh-csteix/ccx", "repositories/1467289876"] {
+        for path in ["repos/lizhichaox/ccx", "repos/gh-csteix/ccx", "repos/csteix-com/ccx", "repositories/1467289876"] {
             let api = try XCTUnwrap(URL(string: "https://api.github.com/\(path)/releases/latest"))
+            XCTAssertTrue(AppUpdateURLPolicy.isAllowedGitHubAPIURL(api))
+            XCTAssertFalse(AppUpdateURLPolicy.isAllowedRepoReleaseURL(api, requireGitHubHost: false))
             XCTAssertTrue(URLSessionAppUpdateTransport.isAllowedRequestURL(
                 api, destinationURL: nil, allowGitHubAPIHost: true
             ))
@@ -317,15 +324,22 @@ final class AppUpdaterTests: XCTestCase {
 
     func testRepositoryTransferRejectsOtherRepositoriesAndUnexpectedAPIPaths() throws {
         for path in ["repositories/1467289877/releases/latest", "repositories/1467289876/contents",
+                     "repos/csteix-com/ccx-extra/releases/latest", "repos/csteix-com/ccx/issues",
+                     "repos/csteix-com/ccx/releases/latest/other", "repos/csteix-com/other/releases/latest",
                      "repos/gh-csteix/ccx-extra/releases/latest", "repos/gh-csteix/ccx/issues",
-                     "repos/gh-csteix/ccx/releases/latest/other", "repos/gh-csteix/other/releases/latest"] {
+                     "repos/gh-csteix/ccx/releases/latest/other", "repos/gh-csteix/other/releases/latest",
+                     "repos/other/ccx/releases/latest", "repos/csteix-com/ccx/releases/%2Flatest",
+                     "repos/csteix-com/ccx/releases/../releases/latest"] {
             let url = try XCTUnwrap(URL(string: "https://api.github.com/\(path)"))
             XCTAssertFalse(AppUpdateURLPolicy.isAllowedGitHubAPIURL(url), path)
         }
-        for path in ["gh-csteix/ccx-extra/releases/latest", "gh-csteix/ccx/issues/1",
+        for path in ["csteix-com/ccx-extra/releases/latest", "csteix-com/ccx/issues/1",
+                     "csteix-com/ccx/releases/%2Fother", "csteix-com/ccx/releases/../issues/1",
+                     "gh-csteix/ccx-extra/releases/latest", "gh-csteix/ccx/issues/1",
                      "gh-csteix/ccx/releases/%2Fother", "other/ccx/releases/latest"] {
             let url = try XCTUnwrap(URL(string: "https://github.com/\(path)"))
             XCTAssertFalse(AppUpdateURLPolicy.isAllowedRepoReleaseURL(url, requireGitHubHost: false), path)
+            XCTAssertFalse(AppUpdateURLPolicy.isAllowedRepoReleaseURL(url, requireGitHubHost: true), path)
         }
     }
 

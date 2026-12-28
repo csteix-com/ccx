@@ -5,7 +5,7 @@ Earlier releases do not receive separate security patches.
 
 ## Report a vulnerability
 
-Send a [private vulnerability report](https://github.com/gh-csteix/ccx/security/advisories/new).
+Send a [private vulnerability report](https://github.com/csteix-com/ccx/security/advisories/new).
 Keep sensitive details out of public issues. Include the CCX version and build, macOS version, steps to
 reproduce, expected behavior and impact. Use synthetic examples. Remove private captures, clipboard data,
 personal paths, credentials and signing material from attachments.
@@ -77,8 +77,8 @@ When enabled, the updater uses an ephemeral HTTPS session, a fixed `CCX-Updater`
 credential or URL cache storage. GitHub can see the source IP and requested release paths. Requests contain
 no screenshots, recognized text, file paths from the user's Mac, clipboard contents or recordings.
 
-1. **Source.** Update checks and release links use `gh-csteix/ccx` directly. `AppUpdateURLPolicy` accepts
-   the latest-release API paths for that name, the previous `lizhichaox/ccx` and repository ID `1467289876`. It checks request,
+1. **Source.** Update checks and release links use `csteix-com/ccx` directly. `AppUpdateURLPolicy` accepts
+   the latest-release API paths for that name, the previous `gh-csteix/ccx` and `lizhichaox/ccx`, and repository ID `1467289876`. It checks request,
    redirect and response URLs against the allowed GitHub hosts and paths. Redirects are limited to five.
    Asset and manifest fetches cannot redirect to the API. An invalid local version disables updates.
    Only newer versions qualify.

@@ -6,7 +6,7 @@ Press **⌃⌘X**, select an area, then press **⌘C** to copy it, **Return** to
 CCX runs offline by default. Screenshots, recordings and Apple Vision OCR stay on your Mac.
 CCX requires no account, includes no telemetry and uses only native Apple frameworks.
 
-[Download for macOS](https://github.com/gh-csteix/ccx/releases/latest) · [Shortcuts](#keyboard-shortcuts) · [Privacy](#privacy-and-storage) · [Changelog](CHANGELOG.md) · [Build from source](#building-from-source)
+[Download for macOS](https://github.com/csteix-com/ccx/releases/latest) · [Shortcuts](#keyboard-shortcuts) · [Privacy](#privacy-and-storage) · [Changelog](CHANGELOG.md) · [Build from source](#building-from-source)
 
 ## Installation
 
@@ -91,7 +91,7 @@ Release notes are bundled with CCX. You can read them offline.
 
 Only the two automatic modes schedule background checks. GitHub receives normal connection metadata when
 you enable and use the updater. CCX never includes your captures or clipboard data in update requests.
-For manual replacement, quit CCX and install the [latest release](https://github.com/gh-csteix/ccx/releases/latest)
+For manual replacement, quit CCX and install the [latest release](https://github.com/csteix-com/ccx/releases/latest)
 in Applications. See [Update verification](SECURITY.md#update-verification) for the checks applied before installation.
 
 ## Keyboard shortcuts

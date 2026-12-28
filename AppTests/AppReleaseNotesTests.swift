@@ -183,7 +183,7 @@ final class AppReleaseNotesTests: XCTestCase {
         func makeReleaseJSON(version: String) throws -> Data {
             let payload: [String: Any] = [
                 "tag_name": "v\(version)",
-                "html_url": "https://github.com/gh-csteix/ccx/releases/tag/v\(version)",
+                "html_url": "https://github.com/csteix-com/ccx/releases/tag/v\(version)",
                 "draft": false,
                 "prerelease": false,
                 "body": "Test release",
@@ -191,12 +191,12 @@ final class AppReleaseNotesTests: XCTestCase {
                 "assets": [
                     [
                         "name": "CCX-\(version)-macOS-universal.zip",
-                        "browser_download_url": "https://github.com/gh-csteix/ccx/releases/download/v\(version)/CCX-\(version)-macOS-universal.zip",
+                        "browser_download_url": "https://github.com/csteix-com/ccx/releases/download/v\(version)/CCX-\(version)-macOS-universal.zip",
                         "size": 1024,
                     ],
                     [
                         "name": "SHA256SUMS.txt",
-                        "browser_download_url": "https://github.com/gh-csteix/ccx/releases/download/v\(version)/SHA256SUMS.txt",
+                        "browser_download_url": "https://github.com/csteix-com/ccx/releases/download/v\(version)/SHA256SUMS.txt",
                         "size": 128,
                     ],
                 ],
@@ -217,7 +217,7 @@ final class AppReleaseNotesTests: XCTestCase {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defaults.removePersistentDomain(forName: suiteName)
         defaults.set(AppUpdateMode.manual.rawValue, forKey: AppUpdateManager.updateModeKey)
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { cleanupIsolatedUserDefaults(defaults, suiteName: suiteName) }
 
         let transport = RetryMockTransport()
         let tempAppURL = FileManager.default.temporaryDirectory
